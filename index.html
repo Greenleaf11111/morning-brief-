@@ -171,12 +171,12 @@
   <div class="hbtns">
     <span class="date-chip" id="dateChip">今日晨报</span>
     <button class="btn" onclick="openHistory()">🏠 历史</button>
-    <button class="btn primary" onclick="refreshNews()">🔄 刷新换一批</button>
+    <button class="btn primary" onclick="refreshNews()">🔄 刷新看看</button>
   </div>
 </div></header>
 
 <div class="wrap">
-  <div class="tip">✨ 每天 7:00 更新——国家大事 + 深圳身边事，边读边学道法考点。带 <b>🏷素养</b> 标签，答题有<b>正误解析</b>，看完点「刷新」接着看下一批～</div>
+  <div class="tip">✨ 每天早上 7:00 前自动更新——国家大事 + 深圳身边事，边读边学道法考点。素材取自中国新闻网、深圳政府在线、深圳新闻网等官方渠道，带 <b>🏷素养</b> 标签，答题有<b>正误解析</b>。</div>
 
   <div class="cols">
     <div>
@@ -277,7 +277,9 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function tagClass(t){t=t||''; if(t.indexOf('政治认同')>-1)return 'chip blue'; if(t.indexOf('法治观念')>-1)return 'chip purple'; if(t.indexOf('道德修养')>-1)return 'chip green'; if(t.indexOf('健全人格')>-1||t.indexOf('责任意识')>-1)return 'chip amber'; return 'chip blue';}
 
 function renderCard(it){
-  var img = it.image_url ? '<img class="img" src="'+esc(it.image_url)+'" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : '';
+  // 统一走 https，避免 GitHub Pages 上出现混合内容被浏览器拦截
+  var imgSrc = String(it.image_url||'').replace(/^http:\/\//i,'https://');
+  var img = imgSrc ? '<img class="img" src="'+esc(imgSrc)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : '';
   var tags = [];
   if(it.literacy_tag) tags.push('<span class="chip '+tagClass(it.literacy_tag)+'">🏷 '+esc(it.literacy_tag)+'</span>');
   if(it.capability_tag) tags.push('<span class="chip blue">🎯 '+esc(it.capability_tag)+'</span>');
@@ -310,7 +312,8 @@ function renderQ(q){
     var opts=d.options||[];
     inner+='<div class="opts">'+opts.map(function(o,i){
       var letter=String.fromCharCode(65+i);
-      return '<div class="opt" data-letter="'+letter+'" onclick="choose(this,'+q.index+')"><span class="k">'+letter+'.</span><span>'+esc(o)+'</span></div>';
+      var body=String(o||'').replace(/^\s*[A-Da-d][.、．:：]\s*/,'');
+      return '<div class="opt" data-letter="'+letter+'" onclick="choose(this,'+q.index+')"><span class="k">'+letter+'.</span><span>'+esc(body)+'</span></div>';
     }).join('')+'</div>';
     inner+=submitBtn(q.index,'提交答案');
   }else{
@@ -484,16 +487,16 @@ function renderData(){
   renderMemo(); buildQuiz();
 }
 
-// 刷新换一批（动态版对接后端重新生成；预览版做顺序滚动演示）
+// 刷新：重新拉取服务器上最新的 data/latest.json（每天 07:00 由 GitHub Actions 自动更新）
 function refreshNews(){
-  toast('🔄 正在为你换一批新闻…');
-  if(DATA){
-    function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
-    DATA.national=shuffle(DATA.national||[]);
-    DATA.shenzhen=shuffle(DATA.shenzhen||[]);
-    renderData();
-  }
-  setTimeout(function(){toast('已切换一批新素材 ✨（动态版将实时生成新一批）');},900);
+  toast('🔄 正在检查最新一期…');
+  loadJSON('data/latest.json?_=' + Date.now()).then(function(d){
+    if(d && d.brief_date){
+      var isNew = !DATA || DATA.brief_date !== d.brief_date;
+      DATA = d; renderData();
+      toast(isNew ? ('已更新到 ' + d.brief_date + ' 这一期 ✨') : ('已是最新一期（' + d.brief_date + '）'));
+    } else { toast('暂时没取到新内容'); }
+  }).catch(function(){ toast('刷新失败，请检查网络后重试'); });
 }
 
 // 对话窗
