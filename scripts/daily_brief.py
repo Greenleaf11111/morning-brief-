@@ -38,6 +38,8 @@ API_KEY = os.getenv("DEEPSEEK_API_KEY", "").strip()
 SZTAG = ("深圳", "鹏城", "前海", "河套", "龙岗", "南山", "福田", "罗湖", "宝安",
          "龙华", "坪山", "光明区", "盐田", "大鹏", "深汕", "深圳地铁", "深圳大学")
 BAD_WORDS = ("组图", "图集", "视频", "直播", "海报", "H5", "专题", "招聘", "广告")
+# 新闻列表页常回同一张默认图、政府站回“找错”图标，这类图不能当新闻配图
+IMG_BLACKLIST = ("jiucuo.png", "20220510101956.png", "logo", "default")
 
 
 # ---------------------------------------------------------------- 基础工具
@@ -650,13 +652,21 @@ def make_brief(pool_nat, pool_sz, date_str):
         if len(news) < 6:
             raise SystemExit("模型返回新闻条目不足（%d），本次跳过。" % len(news))
 
+        used_imgs = set()
+
         def pack(src_it, n):
             links = clean_links(n.get("textbook_links") or [n.get("textbook_unit")])
+            img = (src_it.get("image") or "").replace("http://", "https://")
+            low = img.lower()
+            if any(k in low for k in IMG_BLACKLIST) or img in used_imgs:
+                img = ""
+            elif img:
+                used_imgs.add(img)
             return {
                 "title": src_it["title"],
                 "source": src_it["source"],
                 "summary": clamp_summary(n.get("summary")),
-                "image_url": (src_it.get("image") or "").replace("http://", "https://"),
+                "image_url": img,
                 "source_url": src_it["url"],
                 "literacy_tag": (n.get("literacy_tag") or "").strip(),
                 "textbook_links": links,
