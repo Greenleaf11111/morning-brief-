@@ -284,10 +284,12 @@ function renderCard(it){
   var tags = [];
   if(it.literacy_tag) tags.push('<span class="chip '+tagClass(it.literacy_tag)+'">🏷 '+esc(it.literacy_tag)+'</span>');
   if(it.capability_tag) tags.push('<span class="chip blue">🎯 '+esc(it.capability_tag)+'</span>');
-  if(it.textbook_unit){
-    var tb=String(it.textbook_unit), tbTxt=tb.split('｜')[0], tbTip=tb.replace('｜',' · ');
+  // 知识链接：最多三个教材落点，按相关度从高到低，悬停看完整框名与考向
+  var tbs = Array.isArray(it.textbook_links) && it.textbook_links.length ? it.textbook_links : (it.textbook_unit ? [it.textbook_unit] : []);
+  tbs.slice(0,3).forEach(function(t){
+    var tb=String(t), tbTxt=tb.split('｜')[0], tbTip=tb.replace('｜',' · ');
     tags.push('<span class="chip green" title="'+esc(tbTip)+'">🏫 '+esc(tbTxt)+'</span>');
-  }
+  });
   if(it.video_duration) tags.push('<span class="chip vid">🎬 附短视频 '+esc(it.video_duration)+'</span>');
   var src = it.source_url ? '<span>🔗 <a href="'+esc(it.source_url)+'" target="_blank" rel="noopener">'+esc(it.source||'官方出处')+'</a></span>' : '';
   return '<div class="card'+(img?'':' noimg')+'">'+img+
