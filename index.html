@@ -284,7 +284,10 @@ function renderCard(it){
   var tags = [];
   if(it.literacy_tag) tags.push('<span class="chip '+tagClass(it.literacy_tag)+'">🏷 '+esc(it.literacy_tag)+'</span>');
   if(it.capability_tag) tags.push('<span class="chip blue">🎯 '+esc(it.capability_tag)+'</span>');
-  if(it.textbook_unit) tags.push('<span class="chip green">🏫 '+esc(it.textbook_unit)+'</span>');
+  if(it.textbook_unit){
+    var tb=String(it.textbook_unit), tbTxt=tb.split('｜')[0], tbTip=tb.replace('｜',' · ');
+    tags.push('<span class="chip green" title="'+esc(tbTip)+'">🏫 '+esc(tbTxt)+'</span>');
+  }
   if(it.video_duration) tags.push('<span class="chip vid">🎬 附短视频 '+esc(it.video_duration)+'</span>');
   var src = it.source_url ? '<span>🔗 <a href="'+esc(it.source_url)+'" target="_blank" rel="noopener">'+esc(it.source||'官方出处')+'</a></span>' : '';
   return '<div class="card'+(img?'':' noimg')+'">'+img+
