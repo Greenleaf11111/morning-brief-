@@ -258,11 +258,18 @@ def collect():
 
 
 def article_text(url, limit=1600):
-    """抓正文纯文本 + 首图"""
-    try:
-        html = http_get(url, timeout=20)
-    except Exception as e:
-        log("  [warn] 正文抓取失败 %s (%s)" % (url[:60], type(e).__name__))
+    """抓正文纯文本 + 首图（深圳政府在线证书异常，自动降级为 http）"""
+    candidates = [url]
+    if "sz.gov.cn" in url and url.startswith("https://"):
+        candidates.append(url.replace("https://", "http://", 1))
+    html = ""
+    for u in candidates:
+        try:
+            html = http_get(u, timeout=20)
+            break
+        except Exception as e:
+            log("  [warn] 正文抓取失败 %s (%s)" % (u[:60], type(e).__name__))
+    if not html:
         return "", ""
     body = re.sub(r"<script.*?</script>|<style.*?</style>", " ", html, flags=re.S | re.I)
     ps = [strip_tags(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", body, re.S)]
@@ -354,15 +361,15 @@ COMPOSE_TPL = """今天是 {date}（深圳）。以下是已经挑好的 6 条�
   {{"idx":0,"summary":"150-190字，客观陈述事实，讲清主体、举措、意义", "literacy_tag":"从政治认同/道德修养/法治观念/健全人格/责任意识中选1-2个，用、连接", "capability_tag":"从辨识与判断/阐释与论证/探究与建构中选1-2个", "textbook_unit":"统编版教材定位，格式：八年级下册 第三课 XXX / 九年级上册 第六课 XXX 考向：xxx"}}
  ],
  "questions": [
-  {{"type":"choice","question":"题干","options":["不加ABC序号，直接写内容","...","...","..."],"answer":"B","explanation":"逐项解析，说明每个选项对错原因，120字以上"}},
-  {{"type":"material","material":"从当天新闻中摘编80-120字材料","question":"设问","reference":["①②③分点作答要点"],"explanation":"命题意图与答题思路"}},
-  {{"type":"debate","question":"一个有思辨张力的观点或两难情境设问","reference":["①观点判断②理由③结合材料"],"explanation":"思辨要点"}}
+  {{"type":"choice","news_ref":"从上面标题里原样复制的新闻标题","question":"题干（围绕该则新闻的具体事实设问）","options":["不加ABC序号，直接写内容","...","...","..."],"answer":"B","explanation":"逐项解析，说明每个选项对错原因，120字以上"}},
+  {{"type":"material","news_ref":"原样复制的新闻标题","material":"从该则新闻中摘编80-120字材料","question":"设问","reference":["①②③分点作答要点"],"explanation":"命题意图与答题思路"}},
+  {{"type":"debate","news_ref":"原样复制的新闻标题","question":"针对该则新闻设计一个有思辨张力的观点或两难情境","reference":["①观点判断②理由③结合材料"],"explanation":"思辨要点"}}
  ]}}
 
 严格注意：
 1. news 必须 6 条，idx 依次为 0-5，顺序与国家3条、深圳3条一致。
 2. options 数组不要带 "A." 前缀；answer 只能是一个大写字母。
-3. 题目要贴合当天这 6 条新闻，不要写成通用题。
+3. 三道题必须分别对应上面 6 条新闻中的 3 条（三条不能重复），news_ref 必须从标题里逐字复制，不得改写；材料和设问要引用该则新闻中的具体人、事、数据或政策名称，不能写成通用题。
 4. 全部用中文，不得出现"根据材料""略"这类占位。"""
 
 
@@ -376,6 +383,60 @@ def build_prompt_items(items):
             head += "\n    正文：%s" % it["text"][:1200]
         lines.append(head)
     return "\n".join(lines)
+
+
+def clamp_summary(s, hi=200):
+    """摘要超过上限时在句末截断，避免卡片被撑破"""
+    s = str(s or "").strip()
+    if len(s) <= hi:
+        return s
+    cut = s[:hi]
+    p = max(cut.rfind("。"), cut.rfind("！"), cut.rfind("；"))
+    if p >= hi * 0.55:
+        return cut[:p + 1]
+    return cut.rstrip("，、,;") + "。"
+
+
+def match_news(news_list, q):
+    """把题目对到具体某条新闻：先按 news_ref 标题匹配，再按三字片段命中数兜底"""
+    ref = str(q.get("news_ref") or "").strip()
+    body = "".join(str(q.get(k, "")) for k in ("question", "material", "explanation"))
+    if ref:
+        for i, n in enumerate(news_list):
+            t = n.get("title", "").strip()
+            if t and (ref == t or ref in t or t in ref):
+                return i + 1
+    clean = lambda s: re.sub(r"[^\u4e00-\u9fa5A-Za-z0-9]", "", str(s or ""))
+    b = clean(body)
+    best, best_i = 0, 0
+    for i, n in enumerate(news_list):
+        t = clean(n.get("title", ""))
+        score = sum(1 for j in range(len(t) - 2) if t[j:j + 3] in b)
+        if score > best:
+            best, best_i = score, i + 1
+    return best_i
+
+
+def _shares_title(title, body):
+    """题目正文里是否出现该新闻标题的至少一个三字片段，用于判断题目是否扣住当天新闻"""
+    clean = lambda s: re.sub(r"[^\u4e00-\u9fa5A-Za-z0-9]", "", str(s or ""))
+    t, b = clean(title), clean(body)
+    if len(t) < 3:
+        return False
+    return any(t[i:i + 3] in b for i in range(len(t) - 2))
+
+
+def anchor_count(brief):
+    news = (brief.get("national") or []) + (brief.get("shenzhen") or [])
+    n = 0
+    for q in brief.get("questions") or []:
+        idx = q.get("news_index") or 0
+        if not isinstance(idx, int) or not (1 <= idx <= len(news)):
+            continue
+        body = str(q.get("question", "")) + str(q.get("material", "")) + str(q.get("explanation", ""))
+        if _shares_title(news[idx - 1].get("title", ""), body):
+            n += 1
+    return n
 
 
 def make_brief(pool_nat, pool_sz, date_str):
@@ -424,37 +485,64 @@ def make_brief(pool_nat, pool_sz, date_str):
                 it["image"] = img
         log("  · %s（正文 %d 字）" % (it["title"][:34], len(it.get("text", ""))))
 
-    raw2 = llm([
-        {"role": "system", "content": COMPOSE_SYS},
-        {"role": "user", "content": COMPOSE_TPL.format(date=date_str, items=build_prompt_items(items))},
-    ], max_tokens=7000, temperature=0.6)
-    composed = parse_json(raw2)
+    prompt_items = build_prompt_items(items)
 
-    news = composed.get("news") or []
-    if len(news) < 6:
-        raise SystemExit("模型返回新闻条目不足（%d），本次跳过。" % len(news))
+    def compose(note=""):
+        raw2 = llm([
+            {"role": "system", "content": COMPOSE_SYS},
+            {"role": "user", "content": COMPOSE_TPL.format(date=date_str, items=prompt_items) + note},
+        ], max_tokens=7000, temperature=0.6)
+        return parse_json(raw2)
 
-    def pack(src_it, n):
+    def assemble(composed):
+        news = composed.get("news") or []
+        if len(news) < 6:
+            raise SystemExit("模型返回新闻条目不足（%d），本次跳过。" % len(news))
+
+        def pack(src_it, n):
+            return {
+                "title": src_it["title"],
+                "source": src_it["source"],
+                "summary": clamp_summary(n.get("summary")),
+                "image_url": (src_it.get("image") or "").replace("http://", "https://"),
+                "source_url": src_it["url"],
+                "literacy_tag": (n.get("literacy_tag") or "").strip(),
+                "textbook_unit": (n.get("textbook_unit") or "").strip(),
+                "capability_tag": (n.get("capability_tag") or "").strip(),
+            }
+
+        qs = []
+        nat_news = [pack(items[i], news[i]) for i in range(len(nat))]
+        sz_news = [pack(items[i], news[i]) for i in range(len(nat), len(nat) + len(sz))]
+        news_all = (nat_news + sz_news)
+        for q in composed.get("questions") or []:
+            q = dict(q)
+            q["news_index"] = match_news(news_all, q)
+            q.pop("news_ref", None)
+            qs.append(q)
+
         return {
-            "title": src_it["title"],
-            "source": src_it["source"],
-            "summary": (n.get("summary") or "").strip(),
-            "image_url": (src_it.get("image") or "").replace("http://", "https://"),
-            "source_url": src_it["url"],
-            "literacy_tag": (n.get("literacy_tag") or "").strip(),
-            "textbook_unit": (n.get("textbook_unit") or "").strip(),
-            "capability_tag": (n.get("capability_tag") or "").strip(),
+            "brief_date": date_str,
+            "title": "%s年%s月%s日深圳初中道法时政晨报" % tuple(
+                [date_str[0:4], str(int(date_str[5:7])), str(int(date_str[8:10]))]),
+            "national": nat_news,
+            "shenzhen": sz_news,
+            "quick_notes": [str(x).strip() for x in (composed.get("quick_notes") or [])][:3],
+            "questions": qs,
         }
 
-    brief = {
-        "brief_date": date_str,
-        "title": "%s年%s月%s日深圳初中道法时政晨报" % tuple(
-            [date_str[0:4], str(int(date_str[5:7])), str(int(date_str[8:10]))]),
-        "national": [pack(items[i], news[i]) for i in range(len(nat))],
-        "shenzhen": [pack(items[i], news[i]) for i in range(len(nat), len(nat) + len(sz))],
-        "quick_notes": [str(x).strip() for x in (composed.get("quick_notes") or [])][:3],
-        "questions": composed.get("questions") or [],
-    }
+    brief = assemble(compose())
+    if anchor_count(brief) < 2:
+        log("  题目与当日新闻关联不足（%d/3），重试一次" % anchor_count(brief))
+        retry_note = ("\n\n上一版题目过于笼统。请重写三道题，让每道题都直接引用某则新闻里的"
+                      "具体单位、人物、数据或政策名称，并准确填写 news_index（1-6）。")
+        try:
+            alt = assemble(compose(retry_note))
+            if anchor_count(alt) >= anchor_count(brief):
+                brief = alt
+        except SystemExit as e:
+            log("  重试失败，沿用第一版：%s" % e)
+    log("  题目与新闻锚定：%d/3 道" % anchor_count(brief))
     return brief
 
 
