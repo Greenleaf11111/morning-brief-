@@ -34,6 +34,16 @@
   .btn.primary:hover{background:#8f1a29;border-color:#8f1a29;color:#fff}
   .date-chip{background:transparent;border:1px solid var(--gold);border-left:3px solid var(--red);border-radius:2px;padding:8px 14px;font-size:14.5px;color:var(--ink);font-weight:500;font-family:var(--serif);letter-spacing:.5px}
 
+  .banner{position:relative;height:170px;background:linear-gradient(180deg,#B82A3C 0%,#A61E30 100%);border:1px solid #8c1a27;border-radius:2px;overflow:hidden;margin:0 0 6px;box-shadow:inset 0 0 0 1px rgba(215,201,168,.25)}
+  .banner .sky{position:absolute;right:0;top:0;width:100%;height:100%}
+  .banner .bl{position:absolute;left:32px;bottom:26px;color:#F6E8C8;font-family:var(--serif)}
+  .banner .bl .k{font-size:34px;letter-spacing:12px;font-weight:700;line-height:1.1;padding-bottom:9px;border-bottom:1px solid rgba(215,201,168,.45)}
+  .banner .bl .s{font-size:12.5px;letter-spacing:4px;margin-top:9px;opacity:.86}
+  @media(max-width:760px){.banner{height:132px}.banner .bl .k{font-size:24px;letter-spacing:7px}}
+  .i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:5px;opacity:.9}
+  .i.sm{width:12px;height:12px;margin-right:4px}
+  .foottip{margin-top:34px;padding-top:16px;border-top:1px solid var(--gold);font-size:12.5px;line-height:1.95;color:#6b6252;text-align:justify;letter-spacing:.2px}
+  .foottip b{color:var(--ink);font-weight:700}
   /* 分区标题 */
   .sec{display:flex;align-items:baseline;gap:10px;margin:34px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--gold)}
   .sec .bar{width:6px;height:22px;background:var(--red);display:inline-block;transform:translateY(1px)}
@@ -179,13 +189,29 @@
   </div>
   <div class="hbtns">
     <span class="date-chip" id="dateChip">今日晨报</span>
-    <button class="btn" onclick="openHistory()">🏠 历史</button>
-    <button class="btn primary" onclick="refreshNews()">🔄 刷新看看</button>
+    <button class="btn" onclick="openHistory()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h17v4h-17z"/><path d="M5 8.5v11h14v-11"/><path d="M10 12.5h4"/></svg>历史</button>
+    <button class="btn primary" onclick="refreshNews()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20.5 4v4.5H16"/></svg>刷新看看</button>
   </div>
 </div></header>
 
 <div class="wrap">
-  <div class="tip">✨ 每天早上 7:00 前自动更新——国家大事 + 深圳身边事，边读边学道法考点。素材取自中国新闻网、深圳政府在线、深圳新闻网等官方渠道，每则新闻下方标注 <b>核心素养</b> 与 <b>教材知识点（七八九年级新教材）</b>，答题有<b>正误解析</b>。</div>
+    <div class="banner">
+    <svg class="sky" viewBox="0 0 1280 170" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="gg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="170">
+    <stop offset="0" stop-color="#FBEECF"/><stop offset=".5" stop-color="#EBD3A0"/><stop offset="1" stop-color="#CDA96A"/></linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter></defs>
+    <rect x="10" y="10" width="1260" height="150" fill="none" stroke="url(#gg)" stroke-width=".8" opacity=".6"/>
+    <rect x="14" y="14" width="1252" height="142" fill="none" stroke="url(#gg)" stroke-width=".5" opacity=".32"/>
+    <g fill="none" stroke="url(#gg)" stroke-linecap="round" stroke-linejoin="round">
+    <g opacity=".28" stroke-width=".7"><path d="M384 170V126 h58 V170"/><path d="M410 170V138 h36 V170"/><path d="M440 170V108 h54 V170"/><path d="M470 170V132 h40 V170"/><path d="M500 170V100 h60 V170"/><path d="M534 170V120 h44 V170"/><path d="M562 170V130 h34 V170"/><path d="M1104 170V124 h52 V170"/><path d="M1136 170V136 h40 V170"/><path d="M1166 170V112 h60 V170"/><path d="M1200 170V126 h44 V170"/><path d="M1230 170V134 h52 V170"/><path d="M1260 170V142 h26 V170"/></g>
+    <g opacity=".5" stroke-width=".5"><path d="M444 115 h46" opacity=".5"/><path d="M444 123 h46" opacity=".5"/><path d="M444 131 h46" opacity=".5"/><path d="M444 139 h46" opacity=".5"/><path d="M444 147 h46" opacity=".5"/><path d="M444 155 h46" opacity=".5"/><path d="M504 107 h52" opacity=".5"/><path d="M504 115 h52" opacity=".5"/><path d="M504 123 h52" opacity=".5"/><path d="M504 131 h52" opacity=".5"/><path d="M504 139 h52" opacity=".5"/><path d="M504 147 h52" opacity=".5"/><path d="M504 155 h52" opacity=".5"/><path d="M1170 119 h52" opacity=".5"/><path d="M1170 127 h52" opacity=".5"/><path d="M1170 135 h52" opacity=".5"/><path d="M1170 143 h52" opacity=".5"/><path d="M1170 151 h52" opacity=".5"/><path d="M1170 159 h52" opacity=".5"/><path d="M1204 133 h36" opacity=".5"/><path d="M1204 141 h36" opacity=".5"/><path d="M1204 149 h36" opacity=".5"/><path d="M1204 157 h36" opacity=".5"/></g>
+    <g opacity=".32" filter="url(#glow)" stroke-width="2.2"><path d="M586 170V96L598 70L610 96V170"/><path d="M598 70V52"/><path d="M624 170V104L636 78L648 104V170"/><path d="M632 78V50"/><path d="M640 78V58"/><path d="M662 170V92Q679 66 696 92V170"/><path d="M679 79V50"/><path d="M712 134C744 118 776 118 800 130C818 122 844 124 856 136"/><path d="M712 170H856"/><path d="M864 170L884 60L904 170"/><path d="M992 140Q1048 118 1104 140"/><path d="M992 146Q1048 124 1104 146"/><path d="M1018 140V92"/><path d="M1078 140V92"/><path d="M1140 170V78"/><path d="M1116 88H1170"/></g>
+    <g stroke-width="1.5" opacity="1"><path d="M586 170V96L598 70L610 96V170"/><path d="M598 70V52"/><path d="M624 170V104L636 78L648 104V170"/><path d="M632 78V50"/><path d="M640 78V58"/><path d="M662 170V92Q679 66 696 92V170"/><path d="M679 79V50"/><path d="M712 134C744 118 776 118 800 130C818 122 844 124 856 136"/><path d="M712 170H856"/><path d="M864 170L884 60L904 170"/><path d="M992 140Q1048 118 1104 140"/><path d="M992 146Q1048 124 1104 146"/><path d="M1018 140V92"/><path d="M1078 140V92"/><path d="M1140 170V78"/><path d="M1116 88H1170"/></g>
+    <g stroke-width=".85" opacity=".92"><path d="M588 112h20"/><path d="M588 124h20"/><path d="M588 136h20"/><path d="M588 148h20"/><path d="M588 160h20"/><path d="M598 96v74"/><path d="M626 116h20"/><path d="M626 128h20"/><path d="M626 140h20"/><path d="M626 152h20"/><path d="M636 104v66"/><path d="M664 104h30"/><path d="M666 118h26"/><path d="M668 132h22"/><path d="M670 146h18"/><path d="M712 139C744 123 776 123 800 135C818 127 844 129 856 141"/><path d="M722 139V170"/><path d="M746 128V170"/><path d="M770 132V170"/><path d="M800 136V170"/><path d="M824 130V170"/><path d="M846 140V170"/><path d="M736 132v-4"/><path d="M786 131v-4"/><path d="M836 134v-4"/><path d="M870 143L898 143"/><path d="M875 122L893 122"/><path d="M879 102L889 102"/><path d="M882 84L886 84"/><path d="M870 143L884 122"/><path d="M898 143L884 122"/><path d="M875 122L884 102"/><path d="M893 122L884 102"/><path d="M916 152Q950 126 984 152"/><path d="M922 148Q950 129 978 148"/><path d="M928 144Q950 131 972 144"/><path d="M916 152H984"/><path d="M936 150v-5"/><path d="M950 145v-6"/><path d="M964 150v-5"/><path d="M1018 92L998 138"/><path d="M1018 92L1006 138"/><path d="M1018 92L1014 138"/><path d="M1078 92L1084 138"/><path d="M1078 92L1092 138"/><path d="M1078 92L1100 138"/><path d="M1140 78L1114 88"/><path d="M1140 78L1170 88"/><path d="M1140 96L1126 104"/><path d="M1140 96L1154 104"/><path d="M1140 116L1126 124"/><path d="M1140 116L1154 124"/><path d="M1166 88V118"/><path d="M1162 118h8v6h-8z"/><path d="M1188 170V112H1212V170"/><path d="M1193 122H1207"/><path d="M1193 134H1207"/><path d="M1193 146H1207"/><path d="M1220 170V140H1242V170"/><path d="M1225 150H1237"/><path d="M1250 170V124H1272V170"/><path d="M1255 134H1267"/><path d="M1255 146H1267"/><path d="M376 169H1274"/></g>
+    <circle cx="400" cy="124" r="1" fill="url(#gg)" stroke="none" opacity=".6"/><circle cx="462" cy="110" r="1" fill="url(#gg)" stroke="none" opacity=".6"/><circle cx="506" cy="120" r="1" fill="url(#gg)" stroke="none" opacity=".6"/><circle cx="540" cy="132" r="1" fill="url(#gg)" stroke="none" opacity=".6"/><circle cx="1146" cy="72" r="1" fill="url(#gg)" stroke="none" opacity=".6"/><circle cx="1198" cy="124" r="1" fill="url(#gg)" stroke="none" opacity=".6"/><circle cx="1230" cy="144" r="1" fill="url(#gg)" stroke="none" opacity=".6"/><circle cx="1260" cy="136" r="1" fill="url(#gg)" stroke="none" opacity=".6"/><circle cx="1252" cy="100" r="1" fill="url(#gg)" stroke="none" opacity=".6"/>
+    </g></svg>
+    <div class="bl"><div class="k">深圳</div><div class="s">向海而生 · 因改革而兴</div></div>
+    </div>
 
   <div class="cols">
     <div>
@@ -204,14 +230,15 @@
     <div class="qt"><span class="badge">今日三题</span><h2>巩固一下 · 随当天新闻每日更新</h2></div>
     <div id="quiz" class="loading">题目加载中…</div>
   </div>
+  <div class="foottip"><b>关于本刊</b>　每天早上 7:00 前自动更新——国家大事 + 深圳身边事，边读边学道法考点。素材取自中国新闻网、深圳政府在线、深圳新闻网等官方渠道，每则新闻下方标注<b>核心素养</b>与<b>教材知识点（七至九年级新教材）</b>，答题有<b>正误解析</b>。</div>
 </div>
 
 <!-- 对话窗 -->
-<button class="fab" onclick="toggleChat()">🤖</button>
+<button class="fab" onclick="toggleChat()">助</button>
 <div class="chat" id="chat">
   <div class="hd"><span>道法助教</span><button onclick="toggleChat()">×</button></div>
   <div class="bd" id="chatBody">
-    <div class="msg bot">Hi～我是道法助教 👋 可以问我：这则新闻对应哪个考点？这道题怎么答？</div>
+    <div class="msg bot">你好，我是道法助教。 可以问我：这则新闻对应哪个考点？这道题怎么答？</div>
   </div>
   <div class="ft">
     <input id="chatInput" placeholder="输入你的问题…" onkeydown="if(event.key==='Enter')sendChat()">
@@ -224,7 +251,7 @@
 <!-- 历史晨报浮层 -->
 <div class="hist-mask" id="histMask" style="display:none" onclick="closeHistory()"></div>
 <div class="hist-panel" id="histPanel" style="display:none">
-  <div class="hist-hd"><span>📚 历史晨报</span><button onclick="closeHistory()" style="background:none;border:none;font:inherit;font-size:22px;color:var(--muted);cursor:pointer;line-height:1">×</button></div>
+  <div class="hist-hd"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h5.5a2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1 2.5-2.5H20v12.5h-5.5a2.5 2.5 0 0 0-2.5 2 2.5 2.5 0 0 0-2.5-2H4z"/><path d="M12 7v12.5"/></svg>历史晨报</span><button onclick="closeHistory()" style="background:none;border:none;font:inherit;font-size:22px;color:var(--muted);cursor:pointer;line-height:1">×</button></div>
   <div class="hist-bd" id="histList">加载中…</div>
 </div>
 
@@ -266,7 +293,7 @@ function openHistory(){
     list.innerHTML=items.map(function(it){
       var on=cur && it.brief_date===cur;
       return '<div class="hist-item" onclick="loadArchive(\''+esc(it.brief_date)+'\')">'+
-        '<span class="d">📅 '+esc(it.brief_date)+(on?' <span style="color:var(--accent)">·当前</span>':'')+'</span>'+
+        '<span class="d"><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/></svg>'+esc(it.brief_date)+(on?' <span style="color:var(--accent)">·当前</span>':'')+'</span>'+
         '<span class="t">'+esc(it.title||'')+'</span></div>';
     }).join('');
   }).catch(function(){ list.innerHTML='<div class="empty">历史加载失败</div>'; });
@@ -296,10 +323,10 @@ function renderCard(it){
   var tbs = Array.isArray(it.textbook_links) && it.textbook_links.length ? it.textbook_links : (it.textbook_unit ? [it.textbook_unit] : []);
   tbs.slice(0,3).forEach(function(t){
     var tb=String(t), tbTxt=tb.split('｜')[0].split('（')[0].split('(')[0], tbTip=tb.replace('｜',' · ');
-    tags.push('<span class="chip green" title="'+esc(tbTip)+'">🏫 '+esc(tbTxt)+'</span>');
+    tags.push('<span class="chip green" title="'+esc(tbTip)+'">'+esc(tbTxt)+'</span>');
   });
-  if(it.video_duration) tags.push('<span class="chip vid">🎬 附短视频 '+esc(it.video_duration)+'</span>');
-  var src = it.source_url ? '<span>🔗 <a href="'+esc(it.source_url)+'" target="_blank" rel="noopener">'+esc(it.source||'官方出处')+'</a></span>' : '';
+  if(it.video_duration) tags.push('<span class="chip vid">附短视频 '+esc(it.video_duration)+'</span>');
+  var src = it.source_url ? '<span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 1 0-5.7-5.7l-1.1 1.1"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.3 2.3a4 4 0 1 0 5.7 5.7l1.1-1.1"/></svg> <a href="'+esc(it.source_url)+'" target="_blank" rel="noopener">'+esc(it.source||'官方出处')+'</a></span>' : '';
   return '<div class="card'+(img?'':' noimg')+'">'+img+
     '<h3>'+esc(it.title)+'</h3>'+
     '<div class="sum">'+esc(it.summary)+'</div>'+
@@ -321,8 +348,8 @@ function renderQ(q){
   var tlabel={choice:'单选题',material:'材料分析题',debate:'思辨题'}[d.type]||'题目';
   var typeClass=(d.type==='choice')?'choice':(d.type==='material'?'material':'debate');
   var inner='<span class="qtype '+typeClass+'">'+tlabel+'</span>';
-  if(d.news_index) inner+='<span class="qlink">🔗 对应今日第 '+esc(d.news_index)+' 则</span>';
-  if(d.material) inner+='<div class="mater">📄 <b>材料：</b>'+esc(d.material)+'</div>';
+  if(d.news_index) inner+='<span class="qlink"><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 1 0-5.7-5.7l-1.1 1.1"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.3 2.3a4 4 0 1 0 5.7 5.7l1.1-1.1"/></svg>对应今日第 '+esc(d.news_index)+' 则</span>';
+  if(d.material) inner+='<div class="mater"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M9 12h6M9 15.5h6"/></svg><b>材料：</b>'+esc(d.material)+'</div>';
   inner+='<div class="qtext">'+(q.index+1)+'. '+esc(d.question)+'</div>';
   if(d.type==='choice'){
     var opts=d.options||[];
@@ -335,7 +362,7 @@ function renderQ(q){
   }else{
     inner+='<div class="answer"><textarea id="ta'+q.index+'" placeholder="'+(d.type==='material'?'组织你的答案…（分点作答更清晰）':'谈谈你的看法，可举例子、讲道理…')+'"></textarea></div>';
     inner+='<div class="q-actions">'+submitBtn(q.index,'提交我的回答')+
-      '<button class="ref-btn" onclick="toggleRef('+q.index+')">📖 查阅参考答案</button></div>';
+      '<button class="ref-btn" onclick="toggleRef('+q.index+')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>查阅参考答案</button></div>';
     inner+='<div class="refbox" id="ref'+q.index+'" style="display:none"></div>';
   }
   inner+='<div class="feedback" id="fb'+q.index+'"></div>';
@@ -364,10 +391,10 @@ function submitQ(i){
     var right=(ans=== (q.data.answer||'')).toString();
     correct=right==='true';
     title=(correct?'✅ 回答正确！':'❌ 回答有误，正确答案是 '+esc(q.data.answer));
-    body='<div style="margin-top:8px">💡 解析：'+esc(q.data.explanation||'')+'</div>';
+    body='<div style="margin-top:8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18h5"/><path d="M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8V16h7.2v-2.2A6 6 0 0 0 12 3z"/></svg>解析：'+esc(q.data.explanation||'')+'</div>';
   }else{
     correct=null;
-    title='📝 已记录你的回答 ✔';
+    title='已记录你的回答 ✔';
     body='可点击上方「📖 查阅参考答案」查看参考答案与 SOLO 分层框架，对照自查。';
     // 自动展开参考答案框
     var rb=document.getElementById('ref'+q.index); if(rb){rb.innerHTML=refHTML(q); rb.style.display='block';}
@@ -439,7 +466,7 @@ function renderMemo(){
   var m=document.getElementById('memo');
   if(!DATA || !DATA.quick_notes || !DATA.quick_notes.length){m.style.display='none';return;}
   m.style.display='block';
-  m.innerHTML='<h2>💡 迷你速记</h2><ul>'+DATA.quick_notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join('')+'</ul>';
+  m.innerHTML='<h2><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18h5"/><path d="M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8V16h7.2v-2.2A6 6 0 0 0 12 3z"/></svg>迷你速记</h2><ul>'+DATA.quick_notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join('')+'</ul>';
 }
 
 // ===== 卡片轮播（每栏独立，20 秒自动切换） =====
@@ -514,13 +541,13 @@ function renderData(){
   startCarousel('shenzhen', sz);
   document.getElementById('nCnt').textContent=nat.length+' 则';
   document.getElementById('szCnt').textContent=sz.length+' 则';
-  if(DATA.brief_date) document.getElementById('dateChip').textContent='📅 '+DATA.brief_date+' · 今日晨报';
+  if(DATA.brief_date) document.getElementById('dateChip').innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/></svg>'+DATA.brief_date+' · 今日晨报';
   renderMemo(); buildQuiz();
 }
 
 // 刷新：重新拉取服务器上最新的 data/latest.json（每天 07:00 由 GitHub Actions 自动更新）
 function refreshNews(){
-  toast('🔄 正在检查最新一期…');
+  toast('正在检查最新一期…');
   loadJSON('data/latest.json?_=' + Date.now()).then(function(d){
     if(d && d.brief_date){
       var isNew = !DATA || DATA.brief_date !== d.brief_date;
