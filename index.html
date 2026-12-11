@@ -384,7 +384,7 @@ function refHTML(q){
   h+='<div class="ref-hd">📖 参考答案</div>';
   if(d.reference){
     var ref=splitRef(d.reference);
-    h+='<div class="ref-sec"><div class="ref-sec-t">【参考答案】</div>'+
+    h+='<div class="ref-sec"><div class="ref-sec-t">✍️ 答题要点</div>'+
       ref.map(function(r){return '<div class="ref-li">• '+esc(r)+'</div>';}).join('')+'</div>';
   }
   var solo=d.solo;
