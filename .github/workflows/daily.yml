@@ -6,6 +6,11 @@ on:
     - cron: "40 22 * * *"   # 北京 06:40，主力任务
     - cron: "40 23 * * *"   # 北京 07:40，兜底补跑（当天已有内容会自动跳过）
   workflow_dispatch:        # 支持在网页上手动点一次
+    inputs:
+      force:
+        description: 当天已生成过时，是否强制重跑
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -30,6 +35,7 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           TZ: Asia/Shanghai
+          FORCE_REBUILD: ${{ github.event.inputs.force == 'true' && '1' || '' }}
         run: python scripts/daily_brief.py
 
       - name: 提交并推送
