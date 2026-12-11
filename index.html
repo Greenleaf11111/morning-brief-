@@ -89,6 +89,7 @@
   .quiz .qt h2{font-size:20px;font-weight:900}
   .qblock{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
   .qblock .qtype{font-size:13px;font-weight:800;color:#fff;padding:5px 12px;border-radius:8px;display:inline-block;margin-bottom:12px}
+  .qblock .qlink{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:#2456b3;background:#eef4ff;border:1px solid #d7e3fb;border-radius:8px;padding:4px 10px;margin-bottom:12px}
   .qtype.choice{background:var(--accent)} .qtype.material{background:var(--amber)} .qtype.debate{background:var(--green)}
   .qblock .mater{margin:6px 0 14px;padding:14px;background:#fafafd;border-left:4px solid #e2e6f2;border-radius:8px;font-size:15px;color:#44465e}
   .qblock .qtext{font-size:16.5px;font-weight:700;margin-bottom:14px}
@@ -192,7 +193,7 @@
   <div class="memo" id="memo" style="display:none"></div>
 
   <div class="quiz" id="quizWrap">
-    <div class="qt"><span class="badge">今日一道题</span><h2>巩固一下 · 答题反馈</h2></div>
+    <div class="qt"><span class="badge">今日三题</span><h2>巩固一下 · 随当天新闻每日更新</h2></div>
     <div id="quiz" class="loading">题目加载中…</div>
   </div>
 </div>
@@ -298,14 +299,15 @@ function buildQuiz(){
   var wrap=document.getElementById('quiz');
   if(!DATA || !DATA.questions || !DATA.questions.length){ wrap.className='empty'; wrap.innerHTML='暂无题目（动态版由智能体实时生成）'; return; }
   wrap.className=''; wrap.innerHTML='';
-  quizzes=DATA.questions.map(function(q){return {index:quizzes.length, data:q, sel:null, done:false, mode:null};});
+  quizzes=DATA.questions.map(function(q,idx){return {index:idx, data:q, sel:null, done:false, mode:null};});
   quizzes.forEach(function(q){ wrap.appendChild(renderQ(q)); });
 }
 function renderQ(q){
   var d=q.data, div=document.createElement('div'); div.className='qblock'; div.dataset.i=q.index;
-  var tlabel={choice:'单选题',material:'材料分析题',debate:'思辨开放题'}[d.type]||'题目';
+  var tlabel={choice:'单选题',material:'材料分析题',debate:'思辨题'}[d.type]||'题目';
   var typeClass=(d.type==='choice')?'choice':(d.type==='material'?'material':'debate');
   var inner='<span class="qtype '+typeClass+'">'+tlabel+'</span>';
+  if(d.news_index) inner+='<span class="qlink">🔗 对应今日第 '+esc(d.news_index)+' 则</span>';
   if(d.material) inner+='<div class="mater">📄 <b>材料：</b>'+esc(d.material)+'</div>';
   inner+='<div class="qtext">'+(q.index+1)+'. '+esc(d.question)+'</div>';
   if(d.type==='choice'){
