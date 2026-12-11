@@ -350,7 +350,7 @@ function submitQ(i){
     var right=(ans=== (q.data.answer||'')).toString();
     correct=right==='true';
     title=(correct?'✅ 回答正确！':'❌ 回答有误，正确答案是 '+esc(q.data.answer));
-    body=q.data.explanation||'';
+    body='<div style="margin-top:8px">💡 解析：'+esc(q.data.explanation||'')+'</div>';
   }else{
     correct=null;
     title='📝 已记录你的回答 ✔';
