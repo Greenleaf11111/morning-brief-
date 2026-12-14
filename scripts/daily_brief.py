@@ -572,8 +572,8 @@ COMPOSE_TPL = """今天是 {date}（深圳）。以下是已经挑好的 6 条�
  ],
  "questions": [
   {{"type":"choice","news_ref":"从上面标题里原样复制的新闻标题","question":"题干（围绕该则新闻的具体事实设问）","options":["不加ABC序号，直接写内容","...","...","..."],"answer":"B","explanation":"逐项解析，说明每个选项对错原因，120字以上"}},
-  {{"type":"material","news_ref":"原样复制的新闻标题","material":"从该则新闻中摘编80-120字材料","question":"设问","reference":["①②③分点作答要点"],"explanation":"命题意图与答题思路"}},
-  {{"type":"debate","news_ref":"原样复制的新闻标题","question":"针对该则新闻设计一个有思辨张力的观点或两难情境","reference":["①观点判断②理由③结合材料"],"explanation":"思辨要点"}}
+  {{"type":"material","news_ref":"原样复制的新闻标题","material":"从该则新闻中摘编80-120字材料","question":"设问","reference":["①②③分点作答要点"],"solo":[{{"level":"前结构层次","score":0,"desc":"…"}},{{"level":"单点结构层次","score":2,"desc":"…"}},{{"level":"多点结构层次","score":4,"desc":"…"}},{{"level":"关联结构层次","score":6,"desc":"…"}},{{"level":"抽象拓展层次","score":8,"desc":"…"}}],"explanation":"命题意图与答题思路"}},
+  {{"type":"debate","news_ref":"原样复制的新闻标题","question":"针对该则新闻设计一个有思辨张力的观点或两难情境","reference":["①观点判断②理由③结合材料"],"solo":[{{"level":"前结构层次","score":0,"desc":"…"}},{{"level":"单点结构层次","score":2,"desc":"…"}},{{"level":"多点结构层次","score":4,"desc":"…"}},{{"level":"关联结构层次","score":6,"desc":"…"}},{{"level":"抽象拓展层次","score":8,"desc":"…"}}],"explanation":"思辨要点"}}
  ]}}
 
 严格注意：
@@ -581,7 +581,8 @@ COMPOSE_TPL = """今天是 {date}（深圳）。以下是已经挑好的 6 条�
 2. options 数组不要带 "A." 前缀；answer 只能是一个大写字母。
 3. 三道题必须分别对应上面 6 条新闻中的 3 条（三条不能重复），news_ref 必须从标题里逐字复制，不得改写；材料和设问要引用该则新闻中的具体人、事、数据或政策名称，不能写成通用题。
 4. 全部用中文，不得出现"根据材料""略"这类占位。
-5. 教材定位：每条新闻给 textbook_links 数组，写这则材料最贴合的知识点，1-3 个，按相关程度从高到低排。只有确实只贴合一个知识点时才给 1 个；能找出两三个都贴切的就给到 3 个，不要为凑数硬加。每条格式为"年级册次·第N课 课名（框名）｜考向：该框的具体知识点（14字内）"，课名和框名必须逐字照抄清单，跨年级可以混搭（如一条新闻同时挂八上第10课和九上第1课）。不要六条新闻都用同一课。"""
+5. 材料题和思辨题必须给 solo 数组，固定 5 层、固定赋分：前结构层次 0 分、单点结构层次 2 分、多点结构层次 4 分、关联结构层次 6 分、抽象拓展层次 8 分。每层 desc 要针对本题设问写具体表现（这一层的学生会怎么答、缺什么），不得写"回答较好""层次较高"这类空话；关联层要写出应关联的材料信息，抽象拓展层要写出可延伸的角度。
+6. 教材定位：每条新闻给 textbook_links 数组，写这则材料最贴合的知识点，1-3 个，按相关程度从高到低排。只有确实只贴合一个知识点时才给 1 个；能找出两三个都贴切的就给到 3 个，不要为凑数硬加。每条格式为"年级册次·第N课 课名（框名）｜考向：该框的具体知识点（14字内）"，课名和框名必须逐字照抄清单，跨年级可以混搭（如一条新闻同时挂八上第10课和九上第1课）。不要六条新闻都用同一课。"""
 
 
 def build_prompt_items(items):
@@ -656,6 +657,35 @@ def _shares_title(title, body):
     if len(t) < 3:
         return False
     return any(t[i:i + 3] in b for i in range(len(t) - 2))
+
+
+SOLO_LEVELS = (("前结构层次", 0), ("单点结构层次", 2), ("多点结构层次", 4),
+               ("关联结构层次", 6), ("抽象拓展层次", 8))
+
+
+def clean_solo(solo):
+    """把模型返回的分层整理成固定五层：层名和赋分以标准为准，只保留描述"""
+    if isinstance(solo, dict):
+        solo = solo.get("levels") or []
+    if not isinstance(solo, list):
+        return []
+    byname = {}
+    seq = []
+    for lv in solo:
+        if not isinstance(lv, dict):
+            continue
+        desc = str(lv.get("desc") or lv.get("description") or "").strip()
+        nm = str(lv.get("level") or lv.get("name") or "").strip()
+        seq.append(desc)
+        for canon, _ in SOLO_LEVELS:
+            if nm and (nm in canon or canon in nm):
+                byname.setdefault(canon, desc)
+                break
+    out = []
+    for i, (name, score) in enumerate(SOLO_LEVELS):
+        desc = byname.get(name) or (seq[i] if i < len(seq) else "")
+        out.append({"level": name, "score": score, "desc": desc})
+    return out
 
 
 def anchor_count(brief):
@@ -764,6 +794,10 @@ def make_brief(pool_nat, pool_sz, date_str):
             q = dict(q)
             q["news_index"] = match_news(news_all, q)
             q.pop("news_ref", None)
+            if q.get("type") in ("material", "debate"):
+                q["solo"] = clean_solo(q.get("solo"))
+            else:
+                q.pop("solo", None)
             qs.append(q)
 
         return {
@@ -828,6 +862,16 @@ def validate(b):
                 errs.append("questions[%d].answer 非 A-D" % i)
         if t in ("material", "debate") and not (q.get("reference") or []):
             errs.append("questions[%d] 缺少参考答案" % i)
+        if t in ("material", "debate"):
+            solo = q.get("solo") or []
+            if len(solo) != 5:
+                errs.append("questions[%d] SOLO 分层不是 5 层" % i)
+            else:
+                scores = [s.get("score") for s in solo]
+                if scores != sorted(scores) or len(set(scores)) != 5:
+                    errs.append("questions[%d] SOLO 赋分未按 0/2/4/6/8 递增" % i)
+                if any(len(str(s.get("desc", "")).strip()) < 12 for s in solo):
+                    errs.append("questions[%d] SOLO 分层描述过短或缺失" % i)
         if not str(q.get("explanation", "")).strip():
             errs.append("questions[%d].explanation 为空" % i)
     if len(b.get("quick_notes") or []) < 2:
