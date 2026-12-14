@@ -146,7 +146,7 @@ def fetch_chinanews_politics():
 def fetch_sz_gov():
     """深圳政府在线 政务动态：最权威的深圳政策/民生口径"""
     out, seen = [], set()
-    for page in ("", "index_2.html"):
+    for page in ("", "index_2.html", "index_3.html", "index_4.html"):
         url = "http://www.sz.gov.cn/cn/xxgk/zfxxgj/zwdt/" + page
         try:
             txt = http_get(url, timeout=25)
@@ -174,36 +174,94 @@ def fetch_sz_gov():
 
 
 def fetch_sznews():
-    """深圳新闻网首页：深圳本地民生要闻，列表页直接带缩略图"""
-    txt = http_get("https://www.sznews.com/")
-    out = []
-    seen = set()
-    pat = re.compile(
-        r'<a\s+href="(https://www\.sznews\.com/[^"]*?/content/[^"]+)"[^>]*>\s*<h3>(.*?)</h3>',
-        re.S)
-    # 先建立 链接 -> 缩略图 映射
-    img_map = {}
-    for m in re.finditer(r'<a[^>]+href="(https://www\.sznews\.com/[^"]*?/content/[^"]+)"[^>]*>(.*?)</a>', txt, re.S):
-        im = re.search(r'<img[^>]+src="([^"]+)"', m.group(2))
-        if im and m.group(1) not in img_map:
-            img_map[m.group(1)] = im.group(1)
-    for m in pat.finditer(txt):
-        link, title = m.group(1), strip_tags(m.group(2))
+    """深圳新闻网：深圳本地民生要闻，列表页直接带缩略图
+    首页常被机房 IP 限流（514），依次退到新闻频道页"""
+    last_err = None
+    for home in ("https://www.sznews.com/",
+                 "https://www.sznews.com/news/",
+                 "https://www.sznews.com/news/node_5643.htm"):
+        try:
+            txt = http_get(home, timeout=25)
+        except Exception as e:
+            last_err = e
+            log("  [warn] sznews %s -> %s" % (home, type(e).__name__))
+            continue
+        out, seen = [], set()
+        pat = re.compile(
+            r'<a\s+href="(https://www\.sznews\.com/[^"]*?/content/[^"]+)"[^>]*>\s*<h3>(.*?)</h3>',
+            re.S)
+        # 先建立 链接 -> 缩略图 映射
+        img_map = {}
+        for m in re.finditer(r'<a[^>]+href="(https://www\.sznews\.com/[^"]*?/content/[^"]+)"[^>]*>(.*?)</a>', txt, re.S):
+            im = re.search(r'<img[^>]+src="([^"]+)"', m.group(2))
+            if im and m.group(1) not in img_map:
+                img_map[m.group(1)] = im.group(1)
+        for m in pat.finditer(txt):
+            link, title = m.group(1), strip_tags(m.group(2))
+            if title.startswith("新闻") and len(title) > 12:
+                title = title[2:].strip()
+            if not title or link in seen:
+                continue
+            seen.add(link)
+            dm = re.search(r"/content/(\d{4})-(\d{2})/(\d{2})/", link)
+            ts = 0
+            if dm:
+                try:
+                    ts = datetime(int(dm.group(1)), int(dm.group(2)), int(dm.group(3)),
+                                  8, 0, tzinfo=CST).timestamp()
+                except Exception:
+                    ts = 0
+            out.append({"title": title, "url": link, "snippet": "",
+                        "source": "深圳新闻网", "ts": ts,
+                        "image": img_map.get(link, "")})
+        if out:
+            log("  深圳新闻网(%s): %d 条（其中带图 %d）"
+                % (home.rstrip("/").split("/")[-1] or "首页", len(out), len(img_map)))
+            return out
+        last_err = RuntimeError("%s 解析到 0 条" % home)
+    if last_err:
+        raise last_err
+    return []
+
+
+def fetch_sz_people():
+    """人民网深圳频道：官方媒体口径，链接自带日期，不受列表改版影响"""
+    txt = http_get("http://sz.people.com.cn/", timeout=25)
+    out, seen = [], set()
+    for m in re.finditer(
+            r'href="(https?://sz\.people\.com\.cn/n2/(20\d{2})/(\d{2})(\d{2})/c\d+-\d+\.html)"[^>]*>([^<]{8,60})<',
+            txt):
+        link, y, mo, d, title = m.group(1), m.group(2), m.group(3), m.group(4), strip_tags(m.group(5))
         if not title or link in seen:
             continue
         seen.add(link)
-        dm = re.search(r"/content/(\d{4})-(\d{2})/(\d{2})/", link)
-        ts = 0
-        if dm:
-            try:
-                ts = datetime(int(dm.group(1)), int(dm.group(2)), int(dm.group(3)),
-                              8, 0, tzinfo=CST).timestamp()
-            except Exception:
-                ts = 0
+        try:
+            ts = datetime(int(y), int(mo), int(d), 9, 0, tzinfo=CST).timestamp()
+        except Exception:
+            ts = 0
         out.append({"title": title, "url": link, "snippet": "",
-                    "source": "深圳新闻网", "ts": ts,
-                    "image": img_map.get(link, "")})
-    log("  深圳新闻网: %d 条（其中带图 %d）" % (len(out), len(img_map)))
+                    "source": "人民网深圳频道", "ts": ts})
+    log("  人民网深圳频道: %d 条" % len(out))
+    return out
+
+
+def fetch_sz_xinhua():
+    """新华网广东频道：只保留标题含深圳的稿件，补充央媒视角"""
+    txt = http_get("http://www.gd.xinhuanet.com/", timeout=25)
+    out, seen = [], set()
+    for m in re.finditer(r'href="(20\d{6}/[0-9a-f]{16,}/c\.html)"[^>]*>([^<]{10,70})<', txt):
+        path, title = m.group(1), strip_tags(m.group(2))
+        if not title or path in seen or "深圳" not in title:
+            continue
+        seen.add(path)
+        try:
+            ts = datetime(int(path[:4]), int(path[4:6]), int(path[6:8]),
+                          9, 0, tzinfo=CST).timestamp()
+        except Exception:
+            ts = 0
+        out.append({"title": title, "url": "http://www.gd.xinhuanet.com/" + path,
+                    "snippet": "", "source": "新华网广东频道", "ts": ts})
+    log("  新华网广东频道: %d 条（深圳相关）" % len(out))
     return out
 
 
@@ -212,12 +270,14 @@ def is_local(title):
 
 
 def collect():
-    """汇总候选池，按时间窗口过滤并去重"""
+    """汇总候选池，按时间窗口过滤并去重
+    深圳侧采用阶梯窗口：先 72 小时，不足 3 条放宽到 10 天，再不齐取最新 6 条，
+    保证栏目临时停更（周末/节假日）也能正常出报，而不是整期失败。"""
     now = datetime.now(CST)
-    since = now - timedelta(hours=34)
+    nat_since = (now - timedelta(hours=36)).timestamp()
     nat_sources = (fetch_chinanews, fetch_chinanews_politics)
-    sz_sources = (fetch_sz_gov, fetch_sznews)
-    pool_nat, pool_sz = [], []
+    sz_sources = (fetch_sz_gov, fetch_sznews, fetch_sz_people, fetch_sz_xinhua)
+    pool_nat, sz_all = [], []
 
     for fn in nat_sources:
         try:
@@ -226,7 +286,7 @@ def collect():
             log("  [warn] %s 抓取失败: %s: %s" % (fn.__name__, type(e).__name__, str(e)[:120]))
             continue
         for it in items:
-            if it["ts"] and it["ts"] < since.timestamp():
+            if it["ts"] and it["ts"] < nat_since:
                 continue
             pool_nat.append(it)
 
@@ -237,11 +297,11 @@ def collect():
             log("  [warn] %s 抓取失败: %s: %s" % (fn.__name__, type(e).__name__, str(e)[:120]))
             continue
         for it in items:
-            if fn is fetch_sznews and not is_local(it["title"]):
+            # 央媒/本地站的综合频道只留深圳相关稿件；政府在线、深圳新闻网首页本身已是本地内容
+            if fn in (fetch_sznews, fetch_sz_people, fetch_sz_xinhua) and not is_local(it["title"]):
                 continue
-            if it["ts"] and it["ts"] < since.timestamp():
-                continue
-            pool_sz.append(it)
+            it["_src"] = fn.__name__
+            sz_all.append(it)
 
     def dedup(items):
         seen, out = set(), []
@@ -254,8 +314,27 @@ def collect():
         return out
 
     pool_nat = dedup(sorted(pool_nat, key=lambda x: -x["ts"]))
-    pool_sz = dedup(sorted(pool_sz, key=lambda x: -x["ts"]))
-    log("候选：国家 %d 条 / 深圳 %d 条" % (len(pool_nat), len(pool_sz)))
+    sz_all = dedup(sorted(sz_all, key=lambda x: -x["ts"]))
+
+    # 深圳侧分源设窗口：政务动态是政策/民生主线，更新慢但权威，给 10 天；
+    # 媒体源给 72 小时；仍不足 3 条再整体放宽到 10 天，最后兜底取最新 6 条。
+    def pick(gov_h, med_h):
+        gov_cut = (now - timedelta(hours=gov_h)).timestamp()
+        med_cut = (now - timedelta(hours=med_h)).timestamp()
+        out = []
+        for it in sz_all:
+            cut = gov_cut if it.get("_src") == "fetch_sz_gov" else med_cut
+            if not it["ts"] or it["ts"] >= cut:
+                out.append(it)
+        return out
+
+    pool_sz, win = pick(240, 72), "政务 10 天 / 媒体 72 小时"
+    if len(pool_sz) < 3:
+        pool_sz, win = pick(240, 240), "统一 10 天"
+    if len(pool_sz) < 3:
+        pool_sz, win = sz_all[:6], "不限时间"
+
+    log("候选：国家 %d 条 / 深圳 %d 条（深圳窗口 %s）" % (len(pool_nat), len(pool_sz), win))
     return pool_nat, pool_sz
 
 
@@ -624,8 +703,8 @@ def make_brief(pool_nat, pool_sz, date_str):
         return chosen[:need]
 
     nat = take(pool_nat, sel.get("national"))
-    sz = take(pool_sz, sel.get("shenzhen"))
-    if len(nat) < 2 or len(sz) < 2:
+    sz = take(pool_sz, sel.get("shenzhen"), need=min(3, len(pool_sz)))
+    if len(nat) < 3 or len(sz) < 2:
         raise SystemExit("候选新闻不足（国家 %d 条 / 深圳 %d 条），本次跳过。" % (len(nat), len(sz)))
     items = nat + sz
 
@@ -649,8 +728,8 @@ def make_brief(pool_nat, pool_sz, date_str):
 
     def assemble(composed):
         news = composed.get("news") or []
-        if len(news) < 6:
-            raise SystemExit("模型返回新闻条目不足（%d），本次跳过。" % len(news))
+        if len(news) < len(items):
+            raise SystemExit("模型返回新闻条目不足（%d/%d），本次跳过。" % (len(news), len(items)))
 
         used_imgs = set()
 
@@ -809,7 +888,7 @@ def main():
         return
 
     pool_nat, pool_sz = collect()
-    if len(pool_nat) < 3 or len(pool_sz) < 3:
+    if len(pool_nat) < 3 or len(pool_sz) < 2:
         raise SystemExit("候选不足（国家 %d / 深圳 %d），本次不更新。" % (len(pool_nat), len(pool_sz)))
 
     brief = make_brief(pool_nat, pool_sz, date_str)
